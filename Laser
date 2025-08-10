@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Neonowa Gra z Hasłem i Sklepem</title>
+<style>
+  body {
+    margin:0; background:#111; color:#0f0; font-family: monospace; overflow: hidden;
+  }
+  #gameCanvas {
+    background:#222;
+    display:none;
+    margin: 20px auto;
+    border: 3px solid #0f0;
+    display: block;
+  }
+  #startScreen, #gameOverScreen, #passwordContainer, #shopScreen {
+    position: fixed;
+    top:0; left:0;
+    width:100%;
+    height:100%;
+    background: rgba(0,0,0,0.95);
+    color:#0f0;
+    font-size: 2em;
+    font-weight: bold;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+  }
+  #startScreen, #shopScreen {
+    display: flex;
+  }
+  #gameOverScreen, #passwordContainer {
+    display: none;
+  }
+  button {
+    font-size: 1.2em;
+    padding: 10px 25px;
+    margin-top: 20px;
+    cursor: pointer;
+    background: #0f0;
+    color: #111;
+    border: none;
+    font-weight: bold;
+    border-radius: 8px;
+    transition: background 0.3s ease;
+  }
+  button:hover {
+    background: #6f6;
+  }
+  #countdown {
+    margin-top: 20px;
+    font-size: 1.5em;
+  }
+  #passwordInput {
+    font-size: 1.2em;
+    padding: 8px 12px;
+    background: #111;
+    color: #0f0;
+    border: 2px solid #0f0;
+    margin-left: 10px;
+    width: 140px;
+    text-align: center;
+  }
+  #passwordBtn {
+    font-size: 1.1em;
+    margin-left: 10px;
+    padding: 8px 15px;
+  }
+  #passwordMsg {
+    margin-top: 10px;
+    color: #f00;
+    font-size: 1em;
+    height: 1.4em;
+  }
+  #passwordContainer {
+    margin-top: 15px;
+    font-size: 0.9em;
+    display: flex;
+    align-items: center;
+    font-weight: normal;
+  }
+  #shopScreen {
+    flex-direction: column;
+    font-size: 1.3em;
+  }
+  #shopItems {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 700px;
+    margin-top: 20px;
+  }
+  .shopItem {
+    border: 2px solid #0f0;
+    border-radius: 12px;
+    background: #222;
+    margin: 10px;
+    padding: 10px;
+    width: 140px;
+    cursor: pointer;
+    transition: background 0.3s ease;
+  }
+  .shopItem:hover {
+    background: #0f3;
+  }
+  .skinImg {
+    width: 100%;
+    border-radius: 10px;
+  }
+  #coinsDisplay {
+    font-size: 1.5em;
+    margin-top: 10px;
+  }
+  #shopCloseBtn {
+    align-self: flex-end;
+    margin: 10px 30px 0 0;
+    font-size: 1em;
+    padding: 6px 12px;
+  }
+  #promoCodeInput {
+    font-size: 1.1em;
+    padding: 6px 10px;
+    margin-top: 20px;
+    width: 180px;
+    text-align: center;
+    background: #111;
+    color: #0f0;
+    border: 2px solid #0f0;
+    border-radius: 6px;
+  }
+  #promoApplyBtn {
+    font-size: 1.1em;
+    padding: 7px 15px;
+    margin-left: 10px;
+    cursor: pointer;
+  }
+  #promoMsg {
+    margin-top: 10px;
+    height: 1.2em;
+  }
+</style>
+</head>
+<body>
+
+<!-- EKRAN STARTOWY -->
+<div id="startScreen">
+  <div>Neonowa Gra</div>
+  <button id="startBtn">Start</button>
+  <button id="shopBtn" style="font-size:1em; margin-top: 10px;">Sklep</button>
+  <div id="coinsDisplay" style="margin-top: 20px;">Monety: 0</div>
+</div>
+
+<!-- KANWA GRY -->
+<canvas id="gameCanvas" width="700" height="400"></canvas>
+
+<!-- EKRAN GAME OVER -->
+<div id="gameOverScreen">
+  <div>Game Over</div>
+  <div id="countdown">Powrót za 5...</div>
+  <div id="passwordContainer">
+    Pozostań w grze (wpisz hasło): 
+    <input id="passwordInput" type="text" placeholder="Hasło" />
+    <button id="passwordBtn">Potwierdź</button>
+  </div>
+  <div id="passwordMsg"></div>
+</div>
+
+<!-- EKRAN SKLEPU -->
+<div id="shopScreen" style="display:none;">
+  <button id="shopCloseBtn">Zamknij Sklep</button>
+  <div>Sklep - kup skórki</div>
+  <div id="shopItems"></div>
+  <div style="margin-top: 30px;">
+    <input id="promoCodeInput" placeholder="Kod promocyjny" />
+    <button id="promoApplyBtn">Użyj kodu</button>
+    <div id="promoMsg"></div>
+  </div>
+</div>
+
+<script>
+  // Elementy
+  const startScreen = document.getElementById('startScreen');
+  const startBtn = document.getElementById('startBtn');
+  const shopBtn = document.getElementById('shopBtn');
+  const shopScreen = document.getElementById('shopScreen');
+  const shopCloseBtn = document.getElementById('shopCloseBtn');
+  const shopItemsContainer = document.getElementById('shopItems');
+  const promoCodeInput = document.getElementById('promoCodeInput');
+  const promoApplyBtn = document.getElementById('promoApplyBtn');
+  const promoMsg = document.getElementById('promoMsg');
+  const coinsDisplay = document.getElementById('coinsDisplay');
+
+  const gameCanvas = document.getElementById('gameCanvas');
+  const ctx = gameCanvas.getContext('2d');
+  const gameOverScreen = document.getElementById('gameOverScreen');
+  const countdownElem = document.getElementById('countdown');
+  const passwordContainer = document.getElementById('passwordContainer');
+  const passwordInput = document.getElementById('passwordInput');
+  const passwordBtn = document.getElementById('passwordBtn');
+  const passwordMsg = document.getElementById('passwordMsg');
+
+  // Gra - zmienne
+  let coins = 0;
+  let currentLevel = 1;
+  let canUsePassword = true; // Czy można użyć hasła raz na poziom
+  let countdown = 5;
+  let countdownInterval = null;
+  let gameRunning = false;
+
+  // Skórki (przykładowe neonowe)
+  const skins = [
+    { id: 1, name: 'Neon Blue', color: '#0ff', price: 50 },
+    { id: 2, name: 'Neon Pink', color: '#f0f', price: 70 },
+    { id: 3, name: 'Neon Green', color: '#0f0', price: 100 },
+    { id: 4, name: 'Neon Orange', color: '#fa0', price: 150 },
+    { id: 5, name: 'Neon Red', color: '#f00', price: 200 }
+  ];
+  let ownedSkins = [skins[0].id]; // domyślna skórka kupiona
+  let selectedSkin = skins[0].id;
+
+  // Tła neonowe na poziomy
+  const backgrounds = [
+    '#111122', '#221122', '#122211', '#222111', '#112222'
+  ];
+
+  // Player pozycja i ruch
+  let player = { x: 350, y: 200, size: 30, color: skins[0].color, speed: 3 };
+  let keys = {};
+
+  // Przeszkody (proste)
+  let obstacles = [];
+
+  // Zmienna do blokowania 2x wykorzystania hasła
+  let passwordUsedOnLevel = {};
+
+  // --- LOGIKA SKLEPU ---
+
+  function renderShop() {
+    shopItemsContainer.innerHTML = '';
+    skins.forEach(skin => {
+      const owned = ownedSkins.includes(skin.id);
+      const item = document.createElement('div');
+      item.className = 'shopItem';
+      item.style.borderColor = owned ? '#0f0' : '#0f0';
+      item.innerHTML = `
+        <div style="color:${skin.color}; font-weight:bold;">${skin.name}</div>
+        <div style="height:80px; background:${skin.color}; border-radius:10px; margin:10px 0;"></div>
+        <div>Cena: ${skin.price} $</div>
+        <button>${owned ? (selectedSkin === skin.id ? 'Wybrana' : 'Wybierz') : 'Kup'}</button>
+      `;
+      const btn = item.querySelector('button');
+      btn.addEventListener('click', () => {
+        if (owned) {
+          selectedSkin = skin.id;
+          player.color = skin.color;
+          updateCoinsDisplay();
+          renderShop();
+        } else {
+          if(coins >= skin.price) {
+            coins -= skin.price;
+            ownedSkins.push(skin.id);
+            selectedSkin = skin.id;
+            player.color = skin.color;
+            updateCoinsDisplay();
+            renderShop();
+          } else {
+            alert('Brak wystarczającej ilości monet!');
+          }
+        }
+      });
+      shopItemsContainer.appendChild(item);
+    });
+  }
+
+  promoApplyBtn.addEventListener('click', () => {
+    const code = promoCodeInput.value.trim();
+    if(code === '100') {
+      coins += 100;
+      updateCoinsDisplay();
+      promoMsg.style.color = '#0f0';
+      promoMsg.textContent = 'Kod promocyjny zaakceptowany +100 monet!';
+      promoCodeInput.value = '';
+    } else {
+      promoMsg.style.color = '#f00';
+      promoMsg.textContent = 'Niepoprawny kod promocyjny.';
+    }
+  });
+
+  function updateCoinsDisplay() {
+    coinsDisplay.textContent = `Monety: ${coins}`;
+  }
+
+  shopBtn.addEventListener('click', () => {
+    startScreen.style.display = 'none';
+    shopScreen.style.display = 'flex';
+    renderShop();
+  });
+
+  shopCloseBtn.addEventListener('click', () => {
+    shopScreen.style.display = 'none';
+    startScreen.style.display = 'flex';
+  });
+
+  // --- LOGIKA GRY ---
+
+  function startGame() {
+    startScreen.style.display = 'none';
+    shopScreen.style.display = 'none';
+    gameOverScreen.style.display = 'none';
+    gameCanvas.style.display = 'block';
+
+    // Reset gracza na środku planszy i prędkość
+    player.x = gameCanvas.width / 2;
+    player.y = gameCanvas.height / 2;
+    player.speed = 3;
+    player.color = skins.find(s => s.id === selectedSkin)?.color || '#0f0';
+
+    // Reset przeszkód i poziom
+    generateObstacles(currentLevel);
+
+    gameRunning = true;
+    canUsePassword = !passwordUsedOnLevel[currentLevel];
+    passwordMsg.textContent = '';
+    countdown = 5;
+
+    gameLoop();
+  }
+
+  // Generowanie przeszkód na poziomie
+  function generateObstacles(level) {
+    obstacles = [];
+    let count = 3 + level; // więcej przeszkód z wyższym poziomem
+    for(let i=0; i<count; i++) {
+      obstacles.push({
+        x: Math.random() * (gameCanvas.width - 50) + 25,
+        y: Math.random() * (gameCanvas.height - 50) + 25,
+        size: 40,
+        color: '#f00'
+      });
+    }
+  }
+
+  // Render gry
+  function drawGame() {
+    // Tło neonowe wg poziomu
+    ctx.fillStyle = backgrounds[(currentLevel-1) % backgrounds.length];
+    ctx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+    // Rysuj gracza
+    ctx.fillStyle = player.color;
+    ctx.beginPath();
+    ctx.arc(player.x, player.y, player.size, 0, 2 * Math.PI);
+    ctx.fill();
+
+    // Rysuj przeszkody
+    obstacles.forEach(obs => {
+      ctx.fillStyle = obs.color;
+      ctx.beginPath();
+      ctx.rect(obs.x - obs.size/2, obs.y - obs.size/2, obs.size, obs.size);
+      ctx.fill();
+    });
+
+    // Pokaż level i monety
+    ctx.fillStyle = '#0f0';
+    ctx.font = '20px monospace';
+    ctx.fillText(`Poziom: ${currentLevel}`, 10, 30);
+    ctx.fillText(`Monety: ${coins}`, 10, 60);
+  }
+
+  // Sprawdź kolizję gracza z przeszkodami
+  function checkCollision() {
+    for(let obs of obstacles) {
+      let dx = player.x - obs.x;
+      let dy = player.y - obs.y;
+      let dist = Math.sqrt(dx*dx + dy*dy);
+      if(dist < player.size + obs.size/2) return true;
+    }
+    return false;
+  }
+
+  // Prosty ruch gracza - klawisze WASD
+  function updatePlayerPosition() {
+    if(keys['w'] || keys['ArrowUp']) player.y -= player.speed;
+    if(keys['s'] || keys['ArrowDown']) player.y += player.speed;
+    if(keys['a'] || keys['ArrowLeft']) player.x -= player.speed;
+    if(keys['d'] || keys['ArrowRight']) player.x += player.speed;
+
+    // Granice planszy
+    if(player.x < player.size) player.x = player.size;
+    if(player.x > gameCanvas.width - player.size) player.x = gameCanvas.width - player.size;
+    if(player.y < player.size) player.y = player.size;
+    if(player.y > gameCanvas.height - player.size) player.y = gameCanvas.height - player.size;
+  }
+
+  // Dodaj monety za przejście poziomu
+  function levelUp() {
+    coins += currentLevel * 50; // np. 50 monet za poziom
+    updateCoinsDisplay();
+    currentLevel++;
+    canUsePassword = !passwordUsedOnLevel[currentLevel];
+    startGame();
+  }
+
+  // Pętla gry
+  function gameLoop() {
+    if(!gameRunning) return;
+
+    updatePlayerPosition();
+    drawGame();
+
+    if(checkCollision()) {
+      gameRunning = false;
+      gameOver();
+      return;
+    }
+
+    // Dla demo: awansuj poziom po 30 sekundach (lub dodaj własne warunki)
+    // Możesz dodać klawisz do szybkiego level upa np. L
+    setTimeout(() => {}, 0);
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  // Przegrana i obsługa hasła
+  function gameOver() {
+    gameCanvas.style.display = 'none';
+    gameOverScreen.style.display = 'flex';
+    countdown = 5;
+    passwordMsg.textContent = '';
+    passwordInput.value = '';
+
+    if(canUsePassword) {
+      passwordContainer.style.display = 'flex';
+    } else {
+      passwordContainer.style.display = 'none';
+    }
+
+    countdownElem.textContent = `Powrót za ${countdown}...`;
+
+    countdownInterval = setInterval(() => {
+      countdown--;
+      if(countdown > 0) {
+        countdownElem.textContent = `Powrót za ${countdown}...`;
+      } else {
+        clearInterval(countdownInterval);
+        if(canUsePassword) {
+          // Nie wpisałeś hasła = reset
+          backToStart();
+        } else {
+          backToStart();
+        }
+      }
+    }, 1000);
+  }
+
+  // Po poprawnym haśle
+  function resumeGame() {
+    clearInterval(countdownInterval);
+    passwordMsg.style.color = '#0f0';
+    passwordMsg.textContent = 'Hasło poprawne! Kontynuujesz grę.';
+    passwordContainer.style.display = 'none';
+
+    canUsePassword = false;
+    passwordUsedOnLevel[currentLevel] = true;
+
+    setTimeout(() => {
+      gameOverScreen.style.display = 'none';
+      gameCanvas.style.display = 'block';
+      gameRunning = true;
+      gameLoop();
+    }, 1500);
+  }
+
+  // Powrót do startu i reset
+  function backToStart() {
+    canUsePassword = true;
+    currentLevel = 1;
+    passwordUsedOnLevel = {};
+    coins = 0;
+    updateCoinsDisplay();
+    gameOverScreen.style.display = 'none';
+    startScreen.style.display = 'flex';
+  }
+
+  // Obsługa hasła
+  passwordBtn.addEventListener('click', () => {
+    const val = passwordInput.value.trim();
+    if(val === '100') {
+      if(canUsePassword) {
+        resumeGame();
+      } else {
+        passwordMsg.style.color = '#f00';
+        passwordMsg.textContent = 'Hasło już zostało wykorzystane na tym poziomie.';
+      }
+    } else {
+      passwordMsg.style.color = '#f00';
+      passwordMsg.textContent = 'Niepoprawne hasło.';
+    }
+  });
+
+  // Sterowanie klawiaturą
+  window.addEventListener('keydown', e => {
+    keys[e.key.toLowerCase()] = true;
+  });
+  window.addEventListener('keyup', e => {
+    keys[e.key.toLowerCase()] = false;
+  });
+
+  // Sterowanie myszką (obrót gracza)
+  gameCanvas.addEventListener('mousemove', e => {
+    // Możemy później rozbudować (np. obrót gracza)
+  });
+
+  // Start gry
+  startBtn.addEventListener('click', () => {
+    startGame();
+  });
+
+  // Inicjalizacja
+  updateCoinsDisplay();
+
+</script>
+</body>
+</html>
